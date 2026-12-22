@@ -30,7 +30,7 @@ jobs:
           test -f "$apk"
           mkdir -p release
           cp "$apk" release/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hy-apk
           path: release/*.apk
