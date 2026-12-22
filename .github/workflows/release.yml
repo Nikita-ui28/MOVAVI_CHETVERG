@@ -1,0 +1,42 @@
+name: Build and publish APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build APK
+        run: |
+          ./gradlew :app:testStandaloneDebugUnitTest :app:assembleStandaloneDebug
+          apk="$(find app/build/outputs/apk/standalone/debug -maxdepth 1 -type f -name 'hy-standalone-v*.apk' ! -name '*-arm64.apk' ! -name '*-armv7.apk' ! -name '*-x86.apk' ! -name '*-x64.apk' -print -quit)"
+          test -f "$apk"
+          mkdir -p release
+          cp "$apk" release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-apk
+          path: release/*.apk
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release/*.apk
